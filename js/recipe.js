@@ -1,39 +1,45 @@
 // recipe.js
 
-// Wait for content to load before running script
 document.addEventListener('DOMContentLoaded', async function() {
-    const recipeContainer = document.getElementById('recipe-container'); // container to display recipe
-    if (!recipeContainer) return; // exit if container not found
+    const recipeContainer = document.getElementById('recipe-container');
+    if (!recipeContainer) return;
 
     // Get recipe ID from URL
     const recipeId = new URLSearchParams(window.location.search).get('id');
     if (!recipeId) {
-        recipeContainer.innerHTML = 'No recipe ID provided.'; // display message if no ID
+        recipeContainer.innerHTML = 'No recipe ID provided.';
         return;
     }
 
-    // Load all saved recipes
-    const recipes = await loadRecipes();
-    const recipe = recipes.find(r => r.id === recipeId); // find recipe matching ID
-    if (!recipe) {
-        recipeContainer.innerHTML = 'Recipe not found.'; // display message if not found
-        return;
-    }
+    try {
+        // Fetch the single recipe from server
+        const res = await fetch(`/recipes/${recipeId}`);
+        if (!res.ok) {
+            recipeContainer.innerHTML = 'Recipe not found.';
+            return;
+        }
 
-    // Inject recipe details into container
-    recipeContainer.innerHTML = `
-        <h4 class="center-align">${recipe.title}</h4>
-        <div class="card">
-            <div class="card-content">
-                <h5>Ingredients</h5>
-                <ul class="browser-default">
-                    ${recipe.ingredients.map(ing => `<li>${ing}</li>`).join('')}
-                </ul>
-                <h5>Steps</h5>
-                <ol class="browser-default">
-                    ${recipe.steps.map(step => `<li>${step}</li>`).join('')}
-                </ol>
+        const recipe = await res.json();
+
+        // Inject recipe details into container
+        recipeContainer.innerHTML = `
+            <h4 class="center-align">${recipe.title}</h4>
+            <div class="card">
+                <div class="card-content">
+                    <h5>Ingredients</h5>
+                    <ul class="browser-default">
+                        ${recipe.ingredients.map(ing => `<li>${ing}</li>`).join('')}
+                    </ul>
+                    <h5>Steps</h5>
+                    <ol class="browser-default">
+                        ${recipe.steps.map(step => `<li>${step}</li>`).join('')}
+                    </ol>
+                </div>
             </div>
-        </div>
-    `;
+        `;
+    } catch (err) {
+        console.error(err);
+        recipeContainer.innerHTML = 'Error loading recipe.';
+    }
 });
+
